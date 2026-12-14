@@ -50,11 +50,14 @@ class Transcriber:
             vad_filter=True,
             beam_size=5,
         )
-        collected = [
-            Segment(start=float(row.start), end=float(row.end), text=str(row.text).strip())
-            for row in segments
-            if str(row.text).strip()
-        ]
+        collected: list[Segment] = []
+        for row in segments:
+            text = str(row.text).strip()
+            start = float(row.start)
+            end = float(row.end)
+            if not text or end < start or start < 0:
+                continue
+            collected.append(Segment(start=start, end=end, text=text))
         return Transcript(
             language=getattr(info, "language", language or "unknown"),
             duration=float(getattr(info, "duration", samples.size / 16_000)),

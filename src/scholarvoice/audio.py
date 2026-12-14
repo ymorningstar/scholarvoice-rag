@@ -35,7 +35,7 @@ def load_wav(path: str | Path) -> np.ndarray:
             if duration > MAX_SECONDS:
                 raise ValueError(f"audio exceeds {MAX_SECONDS // 3600} hours")
             raw = handle.readframes(frames)
-    except wave.Error as exc:
+    except (wave.Error, OSError) as exc:
         raise ValueError(f"not a readable PCM WAV file: {exc}") from exc
 
     samples = np.frombuffer(raw, dtype=SUPPORTED_WIDTHS[width]).astype(np.float32)

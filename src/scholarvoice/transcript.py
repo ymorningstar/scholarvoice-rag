@@ -62,7 +62,12 @@ def parse_transcript(payload) -> Transcript:
         start = row.get("start")
         end = row.get("end")
         text = row.get("text")
-        if not isinstance(start, (int, float)) or not isinstance(end, (int, float)):
+        if (
+            isinstance(start, bool)
+            or isinstance(end, bool)
+            or not isinstance(start, (int, float))
+            or not isinstance(end, (int, float))
+        ):
             raise ValueError(f"segment {index} needs numeric start and end")
         if end < start or start < 0:
             raise ValueError(f"segment {index} has an invalid time range")

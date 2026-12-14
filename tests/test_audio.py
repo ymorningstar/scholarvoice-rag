@@ -53,3 +53,8 @@ def test_non_wav_input_is_rejected(tmp_path: Path):
     path.write_text("not audio", encoding="utf-8")
     with pytest.raises(ValueError, match="PCM WAV"):
         load_wav(path)
+
+
+def test_directory_input_is_rejected(tmp_path: Path):
+    with pytest.raises(ValueError, match="PCM WAV"):
+        load_wav(tmp_path)

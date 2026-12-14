@@ -56,6 +56,7 @@ def test_invalid_shapes_are_rejected(payload):
         {"start": 0, "end": 1, "text": ""},
         {"start": 3, "end": 1, "text": "backwards"},
         {"start": -1, "end": 1, "text": "negative"},
+        {"start": True, "end": 1, "text": "boolean"},
         {"start": 0, "end": 1},
     ],
 )

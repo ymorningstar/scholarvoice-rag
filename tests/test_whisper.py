@@ -48,6 +48,21 @@ def test_transcriber_passes_16khz_samples_and_language(make_wav):
     assert kwargs["vad_filter"] is True
 
 
+def test_invalid_segments_are_dropped(make_wav):
+    class BadModel(FakeModel):
+        def transcribe(self, samples, **kwargs):
+            return iter([
+                SimpleNamespace(start=3.0, end=1.0, text="backwards"),
+                SimpleNamespace(start=-1.0, end=2.0, text="negative"),
+                SimpleNamespace(start=2.0, end=3.0, text="kept"),
+            ]), SimpleNamespace(language="en", duration=3.0)
+
+    transcript = Transcriber(model_factory=lambda *args, **kwargs: BadModel()).transcribe(
+        make_wav(seconds=0.2)
+    )
+    assert [segment.text for segment in transcript.segments] == ["kept"]
+
+
 def test_empty_audio_is_rejected_before_loading_a_model(make_wav):
     def factory(*args, **kwargs):
         raise AssertionError("model must not be created")
