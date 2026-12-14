@@ -1,0 +1,61 @@
+{
+  "language": "en",
+  "duration": 43.467,
+  "segments": [
+    {
+      "start": 0.0,
+      "end": 3.0,
+      "text": "Today we will look at database indexes."
+    },
+    {
+      "start": 3.0,
+      "end": 7.0,
+      "text": "An index is an auxiliary data structure that speeds up lookups"
+    },
+    {
+      "start": 7.0,
+      "end": 10.0,
+      "text": "at the cost of extra rights and disk space."
+    },
+    {
+      "start": 10.0,
+      "end": 14.0,
+      "text": "Think of the index as a sorted map that the engine can search quickly."
+    },
+    {
+      "start": 14.0,
+      "end": 18.0,
+      "text": "Most relational engines use AB plus tree."
+    },
+    {
+      "start": 18.0,
+      "end": 21.0,
+      "text": "Internal nodes route the search and leaves hold the entries,"
+    },
+    {
+      "start": 21.0,
+      "end": 25.0,
+      "text": "so a lookup grows logarithmicly with the number of keys."
+    },
+    {
+      "start": 25.0,
+      "end": 28.0,
+      "text": "Query planning happens before execution."
+    },
+    {
+      "start": 29.0,
+      "end": 34.0,
+      "text": "The planner estimates cardinality from statistics, then chooses a join order."
+    },
+    {
+      "start": 34.0,
+      "end": 39.0,
+      "text": "If statistics are stale, the estimate is wrong and the plan can be slow."
+    },
+    {
+      "start": 39.0,
+      "end": 43.0,
+      "text": "Use explain to see the plan the engine actually executed."
+    }
+  ]
+}
