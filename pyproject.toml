@@ -32,10 +32,22 @@ packages = ["src/scholarvoice"]
 testpaths = ["tests"]
 markers = ["integration: needs a downloaded Whisper model or real audio"]
 
+[tool.ruff.lint]
+ignore = ["TRY004"]
+
 [tool.mypy]
 files = ["src"]
 warn_unused_ignores = true
 
 [[tool.mypy.overrides]]
-module = ["faster_whisper", "faster_whisper.*", "fitz", "fitz.*"]
+module = [
+    "faster_whisper",
+    "faster_whisper.*",
+    "fitz",
+    "fitz.*",
+    "numpy",
+    "numpy.*",
+    "pymupdf",
+    "pymupdf.*",
+]
 ignore_missing_imports = true
