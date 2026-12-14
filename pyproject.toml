@@ -1,0 +1,41 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "scholarvoice-rag"
+version = "0.1.0"
+description = "Offline lecture workbench: Whisper transcripts, PyMuPDF slides, BM25 study notes with citations."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Youssif Abdelfattah", email = "ymorningstar@users.noreply.github.com" }]
+requires-python = ">=3.10"
+dependencies = [
+    "pymupdf>=1.24",
+    "faster-whisper>=1.0",
+    "numpy>=1.26",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "mypy>=2.0"]
+
+[project.scripts]
+scholarvoice = "scholarvoice.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/ymorningstar/scholarvoice-rag"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/scholarvoice"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["integration: needs a downloaded Whisper model or real audio"]
+
+[tool.mypy]
+files = ["src"]
+warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+module = ["faster_whisper", "faster_whisper.*", "fitz", "fitz.*"]
+ignore_missing_imports = true
