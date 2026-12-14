@@ -81,6 +81,7 @@ def test_cards_csv_export(study_index, tmp_path, capsys):
     output = capsys.readouterr().out
     assert output.splitlines()[0] == "front,back,kind,citation"
     assert 'What does ""index"" mean?' in output
+    assert "\r" not in output and "\n\n" not in output
 
 
 def test_ingest_pdf_only(deck_path, tmp_path, capsys):

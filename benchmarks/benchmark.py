@@ -154,12 +154,16 @@ def bm25_section() -> list[dict]:
 
 
 def main() -> None:
+    if "--no-whisper" in sys.argv[1:]:
+        whisper: dict = {"skipped": "--no-whisper"}
+    else:
+        whisper = whisper_section()
     report = {
         "tool": "scholarvoice-rag",
         "version": __version__,
         "python": platform.python_version(),
         "platform": platform.platform(),
-        "whisper": whisper_section(),
+        "whisper": whisper,
         "pdf": pdf_section(),
         "bm25": bm25_section(),
     }

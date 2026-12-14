@@ -112,7 +112,7 @@ def _cmd_ask(args: argparse.Namespace) -> int:
 
 def _cards_csv(cards: list[dict]) -> str:
     buffer = io.StringIO()
-    writer = csv.writer(buffer)
+    writer = csv.writer(buffer, lineterminator="\n")
     writer.writerow(["front", "back", "kind", "citation"])
     for card in cards:
         writer.writerow([card["front"], card["back"], card["kind"], card["citation"]])

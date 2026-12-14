@@ -27,8 +27,13 @@ Two sources:
 | Source | Reader | Output |
 | --- | --- | --- |
 | PDF | PyMuPDF `page.get_text("text")` | page number, title (first line), text |
-| Audio | faster-whisper `tiny` by default | segments with `start`, `end`, `text` |
+| Audio | PCM WAV decoder + faster-whisper `tiny` by default | segments with `start`, `end`, `text` |
 | Transcript JSON | stored segments | identical shape, so the rest of the pipeline is testable offline |
+
+Audio decoding is read with the standard library `wave` module (8/16/32-bit PCM,
+any sample rate, mono or stereo, resampled to 16 kHz float32) and passed to Whisper as
+an array. Compressed formats are rejected with a clear error; this avoids depending on
+a PyAV decode path that can drift between `faster-whisper` and `av` releases.
 
 The transcript JSON shape:
 
@@ -54,10 +59,11 @@ index.
 
 ## Alignment
 
-For each slide, score every transcript segment with BM25 using the slide text as the
-query. Keep the top `ALIGN_TOP_K` segments that clear `ALIGN_MIN_SCORE`, then merge
-adjacent windows. The slide gets `evidence` entries (`start`, `end`, `text`, `score`).
-Slides with no evidence keep an empty list; the CLI reports how many.
+For each slide, build a BM25 query from `title + title + bullets` (repeating the title
+weights it above generic bullet words), score every transcript segment, keep the top
+`ALIGN_TOP_K` segments with positive scores, then merge adjacent windows. The slide gets
+`evidence` entries (`start`, `end`, `text`, `score`, `citation`). Slides with no evidence
+keep an empty list; the CLI reports how many aligned.
 
 ## Retrieval (ask)
 
@@ -67,7 +73,9 @@ normalisation. Results carry:
 
 - `kind`: `slide` or `transcript`;
 - `citation`: `slides p.3` or `lecture 04:12-04:31`;
-- `score`, `title`, `snippet`.
+- `score`, `title`, `snippet`;
+- `start` / `end` seconds for transcript units (`null` for slides) so a player can seek;
+- `matched_terms`: query terms that literally occur in the unit, for explainability.
 
 No embeddings and no network. Ranking is reproducible for a fixed index and query.
 Ties break by source order so output is stable.
@@ -88,14 +96,17 @@ language model summary, and the README says so.
 ## CLI
 
 ```text
+scholarvoice transcribe lecture.wav [--out t.json] [--model tiny] [--language en]
 scholarvoice ingest --pdf deck.pdf [--audio lecture.wav | --transcript t.json] --out index.json
-scholarvoice ask index.json "question" [--top 5] [--json]
+scholarvoice ask index.json "question" [--top 5] [--explain] [--json]
 scholarvoice notes index.json [--out notes.md]
-scholarvoice cards index.json [--limit 20] [--json]
+scholarvoice cards index.json [--limit 20] [--json | --csv]
 scholarvoice demo
 ```
 
-Exit codes: `0` success, `2` invalid input. `ingest` requires at least one source.
+Exit codes: `0` success, `2` invalid input. `ingest` requires at least one source and
+rejects audio plus transcript in the same call. CSV cards use the column order
+`front,back,kind,citation` for direct Anki import.
 
 ## Non-goals
 
@@ -103,5 +114,7 @@ Exit codes: `0` success, `2` invalid input. `ingest` requires at least one sourc
 - No OCR for scanned slides.
 - No LLM-generated prose; notes are extraction plus alignment.
 - No speaker diarization.
+- No compressed audio decoding in v0.1; PCM WAV only.
 - No language-specific stemming; BM25 uses the same tokenizer for English and Arabic
   text, which is a documented limitation rather than a claim of multilingual quality.
+- No incremental index: a new recording means a new ingest.

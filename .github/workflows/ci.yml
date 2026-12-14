@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]" ruff
+      - name: Lint
+        run: ruff check src tests benchmarks
+      - name: Type-check
+        run: mypy src
+      - name: Test
+        run: python -m pytest -q
+      - name: CLI smoke
+        run: |
+          scholarvoice --version
+          scholarvoice demo
+          scholarvoice ingest --pdf examples/deck.pdf --transcript examples/lecture-transcript.json --out index.json
+          scholarvoice ask index.json "Why can a query plan become slow?" --top 2 --explain
+          scholarvoice notes index.json --out notes.md
+          scholarvoice cards index.json --limit 3 --csv
+          test -s notes.md
+      - name: PDF extraction smoke
+        run: |
+          python - <<'PY'
+          from scholarvoice.slides import extract_slides
+          slides = extract_slides("examples/deck.pdf")
+          assert [slide.title for slide in slides] == ["Database Indexes", "B+Tree Lookups", "Query Planning"]
+          print("extracted", len(slides), "slides")
+          PY
+
+  benchmark:
+    name: Benchmarks (no model download)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+      - name: Run PDF and BM25 sections
+        run: python benchmarks/benchmark.py --no-whisper | tail -14
