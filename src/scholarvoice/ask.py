@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from scholarvoice.retrieval import BM25
+from scholarvoice.retrieval import BM25, matched_terms
 from scholarvoice.transcript import format_timestamp
 
 MAX_TOP = 25
@@ -30,6 +30,8 @@ def ask(index: dict, query: str, top: int = 5) -> list[dict]:
             "citation": f"slides p.{row.get('page')}",
             "title": title,
             "text": str(row.get("text") or title),
+            "start": None,
+            "end": None,
         })
     for row in index.get("segments", []):
         start = float(row.get("start", 0.0))
@@ -40,6 +42,8 @@ def ask(index: dict, query: str, top: int = 5) -> list[dict]:
             "citation": citation,
             "title": "Transcript segment",
             "text": str(row.get("text", "")),
+            "start": start,
+            "end": end,
         })
     if not units:
         return []
@@ -56,6 +60,9 @@ def ask(index: dict, query: str, top: int = 5) -> list[dict]:
             "citation": unit["citation"],
             "title": unit["title"],
             "score": scores[position],
+            "start": unit["start"],
+            "end": unit["end"],
+            "matched_terms": matched_terms(query, unit["text"]),
             "snippet": _snippet(unit["text"]),
         })
         if len(results) == top:

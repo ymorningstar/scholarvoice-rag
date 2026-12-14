@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import csv
+import io
 import json
 import sys
 from pathlib import Path
@@ -103,7 +105,18 @@ def _cmd_ask(args: argparse.Namespace) -> int:
         for number, result in enumerate(results, start=1):
             print(f"{number}. [{result['citation']}] score {result['score']:.3f} ({result['kind']})")
             print(f"   {result['snippet']}")
+            if args.explain:
+                print(f"   matched: {', '.join(result['matched_terms']) or '-'}")
     return 0
+
+
+def _cards_csv(cards: list[dict]) -> str:
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(["front", "back", "kind", "citation"])
+    for card in cards:
+        writer.writerow([card["front"], card["back"], card["kind"], card["citation"]])
+    return buffer.getvalue()
 
 
 def _cmd_notes(args: argparse.Namespace) -> int:
@@ -128,7 +141,9 @@ def _cmd_cards(args: argparse.Namespace) -> int:
     except (OSError, ValueError) as exc:
         return _fail(str(exc))
     cards = index["cards"][: args.limit]
-    if args.json:
+    if args.csv:
+        print(_cards_csv(cards), end="")
+    elif args.json:
         print(json.dumps({"cards": cards, "total": len(index["cards"])}, indent=2, ensure_ascii=False))
     elif not cards:
         print("(no cards)")
@@ -245,6 +260,7 @@ def build_parser() -> argparse.ArgumentParser:
     ask_cmd.add_argument("index")
     ask_cmd.add_argument("query")
     ask_cmd.add_argument("--top", type=int, default=5)
+    ask_cmd.add_argument("--explain", action="store_true", help="print the query terms each passage matched")
     ask_cmd.add_argument("--json", action="store_true")
     ask_cmd.set_defaults(func=_cmd_ask)
 
@@ -257,6 +273,7 @@ def build_parser() -> argparse.ArgumentParser:
     cards.add_argument("index")
     cards.add_argument("--limit", type=int, default=20)
     cards.add_argument("--json", action="store_true")
+    cards.add_argument("--csv", action="store_true", help="emit front,back,kind,citation for Anki imports")
     cards.set_defaults(func=_cmd_cards)
 
     demo = sub.add_parser("demo", help="run the embedded database-indexes lecture")

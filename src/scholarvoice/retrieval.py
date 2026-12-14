@@ -14,6 +14,18 @@ def tokenize(text: str) -> list[str]:
     return [match.group(0).lower() for match in TOKEN_RE.finditer(text) if len(match.group(0)) >= 2]
 
 
+def matched_terms(query: str, text: str, limit: int = 12) -> list[str]:
+    """Query terms that literally occur in the unit, in query order, deduplicated."""
+    present = set(tokenize(text))
+    seen: list[str] = []
+    for term in tokenize(query):
+        if term in present and term not in seen:
+            seen.append(term)
+            if len(seen) == limit:
+                break
+    return seen
+
+
 class BM25:
     def __init__(self, documents: list[str], k1: float = K1, b: float = B) -> None:
         self.k1 = k1

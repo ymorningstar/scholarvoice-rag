@@ -11,6 +11,14 @@ def test_ask_returns_the_spoken_answer_first(study_index):
     assert top["citation"] == "lecture 00:34-00:39"
     assert "statistics are stale" in top["snippet"]
     assert top["score"] > 0
+    assert top["start"] == 34.0 and top["end"] == 39.0
+    assert {"plan", "slow"} <= set(top["matched_terms"])
+
+
+def test_slide_results_have_no_seek_offsets(study_index):
+    slide = next(result for result in ask(study_index, "Query Planning", 10) if result["kind"] == "slide")
+    assert slide["start"] is None and slide["end"] is None
+    assert slide["matched_terms"]
 
 
 def test_ask_mixes_slide_and_transcript_units(study_index):

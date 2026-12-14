@@ -1,6 +1,6 @@
 import pytest
 
-from scholarvoice.retrieval import BM25, tokenize
+from scholarvoice.retrieval import BM25, matched_terms, tokenize
 
 
 def test_tokenizer_lowercases_and_drops_short_tokens():
@@ -64,3 +64,14 @@ def test_term_length_changes_frequency_norm():
 def test_scoring_is_case_insensitive(query):
     index = BM25(["index lookup"])
     assert index.scores(query)[0] > 0
+
+
+def test_matched_terms_keep_query_order_and_dedupe():
+    terms = matched_terms("Index lookup and indexing lookup", "An index lookup uses indexing.")
+    assert terms == ["index", "lookup", "indexing"]
+
+
+def test_matched_terms_ignore_absent_terms_and_cap():
+    assert matched_terms("zebra index", "an index entry") == ["index"]
+    terms = matched_terms(" ".join(f"term{index}" for index in range(20)), " ".join(f"term{index}" for index in range(20)))
+    assert len(terms) == 12

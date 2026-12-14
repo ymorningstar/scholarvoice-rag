@@ -25,7 +25,9 @@ def align_slides(slides: list[Slide], segments: list[Segment]) -> list[dict]:
 
     bm25 = BM25([segment.text for segment in segments])
     for slide in slides:
-        query = " ".join([slide.title, *slide.bullets()])
+        # Repeating the title makes it a stronger alignment signal than a
+        # generic bullet word, which is what a human skimming a deck expects.
+        query = " ".join([slide.title, slide.title, *slide.bullets()])
         scores = bm25.scores(query)
         ranked = sorted(range(len(scores)), key=lambda index: (-scores[index], index))
         chosen = sorted(index for index in ranked[:ALIGN_TOP_K] if scores[index] > 0)
@@ -93,7 +95,11 @@ def load_index(path: str | Path) -> dict:
         if not isinstance(payload.get(key), list):
             raise ValueError(f"index.{key} must be a list")
     for row in payload["slides"]:
-        if not isinstance(row, dict) or not isinstance(row.get("page"), int):
+        if (
+            not isinstance(row, dict)
+            or not isinstance(row.get("page"), int)
+            or isinstance(row.get("page"), bool)
+        ):
             raise ValueError("index.slides rows need an integer page")
     for row in payload["segments"]:
         if not isinstance(row, dict) or not isinstance(row.get("text"), str):

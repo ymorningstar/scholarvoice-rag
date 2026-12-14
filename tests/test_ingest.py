@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from scholarvoice.ingest import align_slides, build_index, load_index, save_index
+from scholarvoice.retrieval import BM25
 from scholarvoice.slides import Slide
 from scholarvoice.transcript import Segment, Transcript
 
@@ -97,6 +98,23 @@ def test_load_requires_all_sections(study_index, tmp_path: Path, key: str):
 def test_load_validates_rows(study_index, tmp_path: Path):
     payload = dict(study_index)
     payload["slides"] = [{"page": "one"}]
+    path = tmp_path / "index.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    with pytest.raises(ValueError, match="integer page"):
+        load_index(path)
+
+
+def test_repeating_a_title_biases_retrieval_toward_it():
+    documents = ["Index lookup strategies", "Sorted pages arranged on disk"]
+    plain = BM25(documents).scores("Index Lookup sorted pages")
+    weighted = BM25(documents).scores("Index Lookup Index Lookup sorted pages")
+    assert weighted[0] > weighted[1] > 0
+    assert weighted[0] > plain[0]
+
+
+def test_boolean_pages_are_rejected(study_index, tmp_path: Path):
+    payload = dict(study_index)
+    payload["slides"] = [{"page": True, "title": "x", "text": "x"}]
     path = tmp_path / "index.json"
     path.write_text(json.dumps(payload), encoding="utf-8")
     with pytest.raises(ValueError, match="integer page"):

@@ -65,6 +65,24 @@ def test_ingest_and_query_pipeline(deck_path, transcript_path, tmp_path, capsys)
     assert "## Slide 2: B+Tree Lookups" in markdown
 
 
+def test_ask_explain_prints_matched_terms(study_index, tmp_path, capsys):
+    out = tmp_path / "index.json"
+    out.write_text(json.dumps(study_index), encoding="utf-8")
+    assert entrypoint(["ask", str(out), "query plan slow", "--top", "1", "--explain"]) == 0
+    output = capsys.readouterr().out
+    assert "matched: " in output
+    assert "plan" in output
+
+
+def test_cards_csv_export(study_index, tmp_path, capsys):
+    out = tmp_path / "index.json"
+    out.write_text(json.dumps(study_index), encoding="utf-8")
+    assert entrypoint(["cards", str(out), "--csv", "--limit", "2"]) == 0
+    output = capsys.readouterr().out
+    assert output.splitlines()[0] == "front,back,kind,citation"
+    assert 'What does ""index"" mean?' in output
+
+
 def test_ingest_pdf_only(deck_path, tmp_path, capsys):
     out = tmp_path / "slides-only.json"
     assert entrypoint(["ingest", "--pdf", str(deck_path), "--out", str(out)]) == 0
