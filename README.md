@@ -9,6 +9,10 @@
 ![Whisper](https://img.shields.io/badge/Whisper-faster--whisper-success.svg)
 ![PyMuPDF](https://img.shields.io/badge/PDF-PyMuPDF-success.svg)
 
+![Live Demo](docs/demo.gif)
+
+*Recorded from a real run: BM25 retrieval with lecture timestamps and slide pages.*
+
 `scholarvoice-rag` transcribes a lecture with **faster-whisper** on your machine, extracts
 slides with **PyMuPDF**, aligns each slide to the transcript windows that explain it, and
 answers questions with real citations: `lecture 00:34-00:39` or `slides p.3`. It also
