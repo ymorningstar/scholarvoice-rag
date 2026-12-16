@@ -1,0 +1,80 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]" ruff pyinstaller
+
+      - name: Lint
+        run: ruff check src tests benchmarks
+
+      - name: Type-check
+        run: mypy src
+
+      - name: Test
+        run: python -m pytest -q
+
+      - name: Build one-file Windows executable
+        run: |
+          pyinstaller --noconfirm --clean --onefile --name scholarvoice `
+            --paths src `
+            --collect-all faster_whisper `
+            --collect-all ctranslate2 `
+            --collect-all tokenizers `
+            --collect-all onnxruntime `
+            --collect-all av `
+            --collect-all pymupdf `
+            --collect-all numpy `
+            packaging/entry.py
+
+      - name: Assemble release assets
+        shell: pwsh
+        run: |
+          $version = (python -c "import scholarvoice; print(scholarvoice.__version__)")
+          $asset = "scholarvoice-$version-windows-x64.exe"
+          Copy-Item "dist/scholarvoice.exe" $asset
+          $hash = (Get-FileHash $asset -Algorithm SHA256).Hash.ToLower()
+          "$hash  $asset" | Out-File -Encoding ascii SHA256SUMS.txt
+          Get-Content SHA256SUMS.txt
+          & "./$asset" --version
+          & "./$asset" demo
+          & "./$asset" ingest --pdf examples/deck.pdf --transcript examples/lecture-transcript.json --out index.json
+          & "./$asset" ask index.json "Why can a query plan become slow?" --top 2
+          & "./$asset" cards index.json --limit 2
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $version = (python -c "import scholarvoice; print(scholarvoice.__version__)")
+          $asset = "scholarvoice-$version-windows-x64.exe"
+          $notes = @"
+          Standalone Windows x64 executable for scholarvoice-rag $version, built on windows-latest from the tagged commit with PyInstaller.
+
+          This is a single-file CLI binary with Python, CTranslate2, PyMuPDF, and the faster-whisper runtime embedded. It is not an installer and it is not code-signed, so Windows SmartScreen may warn on first run.
+
+          The Whisper model weights are not bundled. The first ``scholarvoice transcribe`` still downloads and caches the ``tiny`` model once; ingest, ask, notes, and cards run fully offline. Verify the download against SHA256SUMS.txt.
+          "@
+          gh release create "${{ github.ref_name }}" `
+            --title "${{ github.ref_name }}" `
+            --notes $notes `
+            $asset SHA256SUMS.txt

@@ -107,6 +107,24 @@ Not on PyPI yet; install from the clone. The first transcription downloads and c
 the `tiny` model (about 75 MB) under your user cache directory. It is downloaded once,
 then every run is offline.
 
+### Windows executable
+
+Tagged builds publish `scholarvoice-<version>-windows-x64.exe` under
+[Releases](https://github.com/ymorningstar/scholarvoice-rag/releases/latest). It is a
+PyInstaller one-file CLI with Python, CTranslate2, PyMuPDF, and the faster-whisper runtime
+embedded; it is not an installer, and it is unsigned, so SmartScreen may warn once. Model
+weights are not bundled: the first `transcribe` downloads `tiny` exactly as the pip install
+does. Ingest, ask, notes, and cards stay offline. Verify the download first:
+
+```powershell
+certutil -hashfile .\scholarvoice-0.2.0-windows-x64.exe SHA256
+.\scholarvoice-0.2.0-windows-x64.exe --version
+.\scholarvoice-0.2.0-windows-x64.exe demo
+```
+
+The exe is roughly 170 MB on disk because the ML runtime is inside it and unpacks to a
+temporary directory on each start.
+
 ## A walkthrough with real output
 
 The repository ships a synthesized 43.5-second lecture (`examples/lecture.wav`) and the

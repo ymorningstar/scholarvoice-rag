@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "scholarvoice-rag"
-version = "0.1.0"
+version = "0.2.0"
 description = "Offline lecture workbench: Whisper transcripts, PyMuPDF slides, BM25 study notes with citations."
 readme = "README.md"
 license = { text = "MIT" }
