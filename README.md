@@ -117,13 +117,26 @@ weights are not bundled: the first `transcribe` downloads `tiny` exactly as the 
 does. Ingest, ask, notes, and cards stay offline. Verify the download first:
 
 ```powershell
-certutil -hashfile .\scholarvoice-0.2.0-windows-x64.exe SHA256
-.\scholarvoice-0.2.0-windows-x64.exe --version
-.\scholarvoice-0.2.0-windows-x64.exe demo
+certutil -hashfile .\scholarvoice-0.2.1-windows-x64.exe SHA256
+.\scholarvoice-0.2.1-windows-x64.exe --version
+.\scholarvoice-0.2.1-windows-x64.exe demo
 ```
 
 The exe is roughly 170 MB on disk because the ML runtime is inside it and unpacks to a
 temporary directory on each start.
+
+### Bring your own model keys (BYOK)
+
+`scholarvoice llm` adds a self-contained answering layer for your own notes: **85 providers** (free, cloud, local, custom base URL), AES-256-GCM encrypted keys, live model discovery with curated fallback, ordered `provider:model` chains, a circuit breaker, jittered 429/5xx backoff, and a usage ledger.
+
+```powershell
+scholarvoice llm providers --kind free
+$env:GROQ_API_KEY | scholarvoice llm vault set groq
+scholarvoice notes index.json --out notes.md
+scholarvoice llm ask "Explain query planning in two sentences" --file notes.md --chain "groq:llama-3.3-70b-versatile,ollama:llama3.2"
+```
+
+`--offline` returns an explicit `[offline deterministic]` extract, so the offline-first claim stays honest when no key is configured. Keys live in `~/.scholarvoice/llm-vault.json` encrypted with AES-256-GCM; the master key comes from `LLM_VAULT_KEY` or a `0600` key file. The ledger records provider, model, status, and latency only. SDK-signed providers (Bedrock, Vertex service accounts) fail clearly instead of faking a response.
 
 ## A walkthrough with real output
 

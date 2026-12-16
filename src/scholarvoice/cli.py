@@ -12,6 +12,7 @@ from pathlib import Path
 from scholarvoice import __version__
 from scholarvoice.ask import ask
 from scholarvoice.ingest import build_index, load_index, save_index
+from scholarvoice.llm_gateway import register_cli as register_llm_cli
 from scholarvoice.notes import render_notes
 from scholarvoice.slides import Slide, extract_slides
 from scholarvoice.transcript import (
@@ -279,6 +280,8 @@ def build_parser() -> argparse.ArgumentParser:
     demo = sub.add_parser("demo", help="run the embedded database-indexes lecture")
     demo.add_argument("--json", action="store_true")
     demo.set_defaults(func=_cmd_demo)
+
+    register_llm_cli(sub)
     return parser
 
 
