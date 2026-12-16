@@ -60,6 +60,8 @@ jobs:
           & "./$asset" ingest --pdf examples/deck.pdf --transcript examples/lecture-transcript.json --out index.json
           & "./$asset" ask index.json "Why can a query plan become slow?" --top 2
           & "./$asset" cards index.json --limit 2
+          & "./$asset" llm providers | Select-Object -Last 1
+          & "./$asset" llm ask "release smoke" --offline --json | Out-Null
 
       - name: Create GitHub release
         env:
